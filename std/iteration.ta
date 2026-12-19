@@ -2,21 +2,27 @@
 
 use ptr::null_of;
 
-struct Iteration<T> {
-	raw: *T, // 原始指针
-    next: usize, // 下一个 (a callable): func(Iteration<T>)
-    get: usize // 获取 (a callable): func(Iteration<T>)
+pub struct Iteration<T> {
+    raw: *T,     // 指向当前元素的指针
+    next: usize, // next 函数地址
+    get: usize   // get 函数地址
 }
 
-func nor_next<T>(this: Iteration<T>) -> Iteration<T> {
-	this.raw + 1usize
+pub func nor_next<T>(this: Iteration<T>) -> Iteration<T> {
+    let advanced = new Iteration {
+        raw = this.raw + 1usize,
+        next = this.next,
+        get = this.get
+    };
+
+    advanced
 }
 
-func nor_get<T>(this: Iteration<T>) -> T {
-	*this.raw
+pub func nor_get<T>(this: Iteration<T>) -> T {
+    *this.raw
 }
 
-func iteration_init<T>() -> Iteration<T> {
+pub func iteration_init<T>() -> Iteration<T> {
     let v = new Iteration {
         raw = null_of::<T>(),
         next = 0usize,
@@ -27,26 +33,26 @@ func iteration_init<T>() -> Iteration<T> {
 }
 
 // usage: iteration_inita::<T>(<a T ptr>, nor_next, nor_get)
-func iteration_inita<T>(raw: *T, next: usize, get: usize) -> Iteration<T> {
+pub func iteration_inita<T>(raw: *T, next: usize, get: usize) -> Iteration<T> {
     let v = new Iteration {
         raw = raw,
         next = next,
-        get = next
+        get = get
     };
 
     v
 }
 
-func iteration_eq<T>(first: Iteration<T>, second: Iteration<T>) -> bool {
-	first.raw == second.raw
+pub func iteration_eq<T>(first: Iteration<T>, second: Iteration<T>) -> bool {
+    first.raw == second.raw
 }
 
-func iteration_ne<T>(first: Iteration<T>, second: Iteration<T>) -> bool {
-	first.raw != second.raw
+pub func iteration_ne<T>(first: Iteration<T>, second: Iteration<T>) -> bool {
+    first.raw != second.raw
 }
 
-func iteration_usable(this: Iteration<T>) -> bool {
-	this.raw && next && get
+pub func iteration_usable<T>(this: Iteration<T>, next: usize, get: usize) -> bool {
+    (this.raw as usize) != 0 && next != 0 && get != 0
 }
 
 // usage:

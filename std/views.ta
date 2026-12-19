@@ -1,20 +1,21 @@
 // views.ta
 
-use iteration;
+use iteration::Iteration;
+use iteration::iteration_inita;
 
-func reverse_next<T>(this: Iteration<T>) -> Iteration<T> {
-	this.raw - 1usize
+pub func reverse_next<T>(this: Iteration<T>) -> Iteration<T> {
+    iteration_inita::<T>(this.raw - 1usize, this.next, this.get)
 }
 
-func reverse<T>(begin: Iteration<T>, end: Iteration<T>) {
-	let tmp = begin.raw;
-	begin.raw = end.raw;
-	end.raw = tmp;
+pub func reverse<T>(begin: Iteration<T>, end: Iteration<T>) {
+    let tmp = begin.raw;
+    begin.raw = end.raw;
+    end.raw = tmp;
 
-	begin.next = reverse_next;
-	end.next = reverse_next;
+    begin.next = reverse_next as usize;
+    end.next = reverse_next as usize;
 }
 
-func settransform<T>(it: Iteration<T>, new_get: Iteration<T>) {
-	it.get = new_get;
+pub func settransform<T>(it: Iteration<T>, new_get: usize) {
+    it.get = new_get;
 }

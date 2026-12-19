@@ -1,3 +1,3 @@
-func null_of<T>() -> *T {
+pub func null_of<T>() -> *T {
     0usize as *T
 }

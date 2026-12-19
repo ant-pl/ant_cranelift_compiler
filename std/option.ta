@@ -1,0 +1,57 @@
+pub struct Option<T1, T2> {
+    raw1: T1,
+    raw2: T2,
+    flag: bool
+}
+
+pub struct Result<T> {
+    raw1: T,
+    flag: bool
+}
+
+extern "C" func panic();
+
+pub func unbox<T1, T2> (val: *T1, opt: Option<T1, T2>) -> bool {
+    if opt.flag {
+        *val = opt.raw1;
+    }
+    opt.flag
+}
+
+pub func option<T1, T2> (opt: Option<T1, T2>) -> T2 {
+    if opt.flag {
+        panic();
+    }
+    opt.raw2
+}
+
+pub func wrap<T> (val: T) -> Result<T> {
+    let ret = new Result {
+        raw1 = val,
+        flag = true
+    };
+    ret
+}
+
+pub func opt1<T1, T2> (val: T1) -> Option<T1, T2> {
+    let ret = new Option {
+        raw1 = val,
+        flag = true
+    };
+    ret
+}
+
+pub func opt2<T1, T2> (val: T2) -> Option<T1, T2> {
+    let ret = new Option {
+        raw2 = val,
+        flag = false
+    };
+    ret
+}
+
+pub func null<T> () -> Result<T> {
+    let ret = new Result {
+        flag = false
+    };
+    ret
+}

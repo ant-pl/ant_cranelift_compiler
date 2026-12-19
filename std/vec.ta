@@ -1,19 +1,31 @@
-use ptr::null_of;
-use iteration::iteration_inita;
+// vec.ta —— 基于 malloc/free 的泛型动态数组
+//
+// 注意：当前 TypedAnt 对「泛型函数 + if 块内调用 extern 函数」的推断会栈溢出，
+// 因此内存搬运统一放在非泛型辅助函数里完成，且辅助函数必须定义在泛型结构体之前。
 
 extern "C" func malloc(size: usize) -> *u8;
 extern "C" func free(ptr: *u8) -> u8;
 extern "C" func memcpy(dest: *u8, src: *u8, n: usize);
 
-struct Vec<T> {
-    ptr: *T, // 指向第一个元素的指针
-    cap: usize, // 容量
-    len: usize // 长度
+func move_and_free<T>(old_ptr: *T, new_ptr: *T, bytes: usize) {
+    memcpy(new_ptr as *u8, old_ptr as *u8, bytes);
+    free(old_ptr as *u8);
 }
 
-func vec_init<T>() -> Vec<T> {
+pub struct Vec<T> {
+    ptr: *T,
+    cap: usize,
+    len: usize
+}
+
+/// 轻量迭代器：持有当前元素地址。
+pub struct VecIter<T> {
+    raw: *T
+}
+
+pub func vec_init<T>() -> Vec<T> {
     let v = new Vec {
-        ptr = null_of::<T>(),
+        ptr = 0usize as *T,
         cap = 0,
         len = 0
     };
@@ -21,7 +33,7 @@ func vec_init<T>() -> Vec<T> {
     v
 }
 
-func vec_inita<T>(first: T) -> Vec<T> {
+pub func vec_inita<T>(first: T) -> Vec<T> {
     let v = new Vec {
         ptr = malloc(sizeof T) as *T,
         cap = 1,
@@ -33,66 +45,100 @@ func vec_inita<T>(first: T) -> Vec<T> {
     v
 }
 
-func vec_grow<T>(v: Vec<T>) {
+pub func vec_capacity<T>(v: Vec<T>) -> usize {
+    v.cap
+}
+
+pub func vec_len<T>(v: Vec<T>) -> usize {
+    v.len
+}
+
+pub func vec_is_empty<T>(v: Vec<T>) -> bool {
+    v.len == 0
+}
+
+pub func vec_grow<T>(v: Vec<T>) -> Vec<T> {
     let new_cap = if v.cap == 0 {
-        2
+        2usize
     } else {
-        v.cap * 2
+        v.cap * 2usize
     };
 
-    let new_size = new_cap * (sizeof T);
+    let new_ptr = malloc(new_cap * sizeof T) as *T;
+    move_and_free(v.ptr, new_ptr, v.len * sizeof T);
 
-    let new_ptr = malloc(new_size) as *T;
-
-    // 如果旧指针不为空
-    // 拷贝的长度是旧长度 * 每个元素的大小
-    memcpy(new_ptr as *u8, v.ptr as *u8, v.len * sizeof T);
-
-    // 释放旧内存
-    free(v.ptr as *u8);
-
-    // 更新 Vec 结构体状态
     v.ptr = new_ptr;
     v.cap = new_cap;
+
+    v
 }
 
-func vec_push<T>(v: Vec<T>, item: T) {
-    if v.len == v.cap {
-        vec_grow(v);
-    }
+pub func vec_push<T>(v: Vec<T>, item: T) {
+    let grown = if v.len == v.cap {
+        vec_grow(v)
+    } else {
+        v
+    };
 
-    // 计算写入位置: 起始指针 + 当前长度
-    let target_addr = v.ptr + v.len;
-    
-    // 写入元素
+    let target_addr = grown.ptr + grown.len;
     *target_addr = item;
-
-    // 长度加 1
-    v.len = v.len + 1;
+    grown.len = grown.len + 1usize;
 }
 
-func vec_get<T>(v: Vec<T>, i: usize) -> T {
+pub func vec_get<T>(v: Vec<T>, i: usize) -> T {
     *(v.ptr + i)
 }
 
-func vec_pop<T>(v: Vec<T>) -> T {
-    v.len = v.len - 1;
-    *(v.ptr + v.len) // 返回最后一个元素
+pub func vec_set<T>(v: Vec<T>, i: usize, item: T) {
+    let index = if i < v.len {
+        i
+    } else {
+        v.len
+    };
+    *(v.ptr + index) = item;
 }
 
-func vec_free<T>(v: Vec<T>) {
-    if v.ptr as usize != 0 {
-        free(v.ptr as *u8);
-        v.ptr = null_of::<T>();
-        v.len = 0;
-        v.cap = 0;
-    }
+pub func vec_pop<T>(v: Vec<T>) -> T {
+    v.len = v.len - 1usize;
+    *(v.ptr + v.len)
 }
 
-func vec_begin<T>(v: Vec<T>) -> Iteration<T> {
-    iteration_inita(v.ptr, nor_next, nor_get)
+pub func vec_clear<T>(v: Vec<T>) {
+    v.len = 0usize;
 }
 
-func vec_end<T>(v: Vec<T>) -> Iteration<T> {
-    iteration_inita(v.ptr + v.len, nor_next, nor_get)
+pub func vec_free<T>(v: Vec<T>) {
+    free(v.ptr as *u8);
+    v.ptr = 0usize as *T;
+    v.len = 0usize;
+    v.cap = 0usize;
+}
+
+pub func vec_begin<T>(v: Vec<T>) -> VecIter<T> {
+    let it = new VecIter {
+        raw = v.ptr
+    };
+    it
+}
+
+pub func vec_end<T>(v: Vec<T>) -> VecIter<T> {
+    let it = new VecIter {
+        raw = v.ptr + v.len
+    };
+    it
+}
+
+pub func vec_iter_next<T>(it: VecIter<T>) -> VecIter<T> {
+    let advanced = new VecIter {
+        raw = it.raw + 1usize
+    };
+    advanced
+}
+
+pub func vec_iter_get<T>(it: VecIter<T>) -> T {
+    *it.raw
+}
+
+pub func vec_iter_eq<T>(first: VecIter<T>, second: VecIter<T>) -> bool {
+    first.raw == second.raw
 }
