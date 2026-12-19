@@ -21,30 +21,29 @@ fn get_or_build_struct_layout(
     fields: &IndexMap<Ident, TypedExpression>,
 ) -> CompileResult<StructLayout> {
     if let Some(GenericInfo::Struct { .. }) = state.get_generic(struct_name) {
-        let mut field_to_val_ty_mapping = IndexMap::new();
+        // 字段具体类型取自初始化表达式，并按当前泛型替换映射(state.subst)解析，
+        // 避免泛型函数体内构造时字段类型仍是裸泛型参数(如 T1)导致布局失败。
+        let subst = state.subst.clone();
 
+        let mut field_to_val_ty_mapping = IndexMap::new();
         for (field, val_expr) in fields {
             field_to_val_ty_mapping.insert(field.value.clone(), val_expr.get_type());
         }
 
-        let mut fields = vec![];
-
+        let mut concrete_fields = vec![];
         for (field, tyid) in &field_to_val_ty_mapping {
-            // 相信外部数据 这里不作检查
-            fields.push((field.clone(), state.tcx_ref().get(*tyid).clone()));
+            let concrete_ty = state.resolve_concrete_ty(*tyid, &subst);
+            concrete_fields.push((field.clone(), concrete_ty));
         }
 
-        let mut field_refs = vec![];
-
-        for (_, tyid) in field_to_val_ty_mapping {
-            // 相信外部数据 这里不作检查
-            field_refs.push(state.tcx_ref().get(tyid).clone());
-        }
-
-        let mangled = mangle_generic(struct_name, field_refs.as_slice());
+        let field_tys: Vec<_> = concrete_fields
+            .iter()
+            .map(|(_, ty)| ty.clone())
+            .collect();
+        let mangled = mangle_generic(struct_name, field_tys.as_slice());
 
         let layout =
-            Compiler::compile_struct_layout(state, &mangled.clone().into(), fields.as_slice())?;
+            Compiler::compile_struct_layout(state, &mangled.clone().into(), &concrete_fields)?;
 
         state
             .table
