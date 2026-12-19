@@ -11,7 +11,7 @@ impl<'a> FunctionState<'a, '_> {
         let fref = self
             .module
             .declare_func_in_func(self.arc_retain, &mut self.builder.func);
-        
+
         self.builder.ins().call(fref, &[val]);
     }
 

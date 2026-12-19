@@ -37,7 +37,6 @@ pub trait PushGetGeneric {
 
     fn push_generic(&mut self, name: String, info: GenericInfo);
 
-    fn get_mut_generic(&mut self, name: &str) -> Option<&mut GenericInfo>;
     fn get_generic(&mut self, name: &str) -> Option<GenericInfo>;
 }
 
@@ -48,10 +47,6 @@ impl<'b, 'a, T: CompileState<'a, 'b>> PushGetGeneric for T {
 
     fn get_generic(&mut self, name: &str) -> Option<GenericInfo> {
         self.get_generic_map().get(name).cloned()
-    }
-
-    fn get_mut_generic(&mut self, name: &str) -> Option<&mut GenericInfo> {
-        self.get_generic_map().get_mut(name)
     }
 
     fn push_compiled_generic(&mut self, name: String, info: CompiledGenericInfo) {
@@ -75,10 +70,6 @@ impl FunctionState<'_, '_> {
     pub fn get_stmt_ref(&self, id: StmtId) -> &TypedStatement {
         self.typed_module.get_stmt(id).unwrap()
     }
-
-    pub fn get_stmt_cloned(&self, id: StmtId) -> TypedStatement {
-        self.typed_module.get_stmt(id).unwrap().clone()
-    }
 }
 
 impl GlobalState<'_, '_> {
@@ -93,10 +84,6 @@ impl GlobalState<'_, '_> {
     pub fn get_stmt_ref(&self, id: StmtId) -> &TypedStatement {
         self.typed_module.get_stmt(id).unwrap()
     }
-
-    pub fn get_stmt_cloned(&self, id: StmtId) -> TypedStatement {
-        self.typed_module.get_stmt(id).unwrap().clone()
-    }
 }
 
 impl<'b, 'a> FunctionState<'a, 'b> {
@@ -110,10 +97,6 @@ impl<'b, 'a> FunctionState<'a, 'b> {
 }
 
 impl<'b, 'a> GlobalState<'a, 'b> {
-    pub fn tcx(&mut self) -> &mut TypeContext {
-        self.typed_module.tcx_mut()
-    }
-
     pub fn tcx_ref(&self) -> &TypeContext {
         self.typed_module.tcx_ref()
     }

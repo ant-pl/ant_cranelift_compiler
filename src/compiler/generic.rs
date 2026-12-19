@@ -57,5 +57,34 @@ pub fn mangle_method(name: &str, parent_ty: &str) -> String {
         return name.to_string();
     }
 
-    format!("{name}__{parent_ty}")
+    format!("{parent_ty}__{name}")
+}
+
+fn sanitize_symbol_part(part: &str) -> String {
+    part.chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect()
+}
+
+/// 非根模块的符号按模块路径加前缀，避免不同 std 模块的函数同名冲突。
+/// 根模块保持原名，确保 `main` 与 lib crate 的公开 API 可被外部直接链接。
+pub fn mangle_module_symbol(module_path: &[Arc<str>], name: &str) -> String {
+    if module_path.is_empty() {
+        return name.to_string();
+    }
+
+    let mut result = String::from("__ant");
+    for part in module_path {
+        result.push('_');
+        result.push_str(&sanitize_symbol_part(part));
+    }
+    result.push('_');
+    result.push_str(&sanitize_symbol_part(name));
+    result
 }

@@ -61,7 +61,10 @@ fn compile_call_method(
         args: args.clone(),
         func_ty: *func_ty,
         ret_ty: match state.tcx().get(*func_ty) {
-            Ty::Function { ret_type: actual_ret, .. } => *actual_ret,
+            Ty::Function {
+                ret_type: actual_ret,
+                ..
+            } => *actual_ret,
             _ => *original_func_ret_ty,
         },
     };
@@ -98,13 +101,10 @@ fn compile_call_generic(
         ret_ty,
         block,
         ..
-    } = state
-        .generic_map
-        .get(name.as_ref())
-        .map_or_else(
-            || Err(format!("generic function `{name}` not in generic map")),
-            |it| Ok(it),
-        )?
+    } = state.generic_map.get(name.as_ref()).map_or_else(
+        || Err(format!("generic function `{name}` not in generic map")),
+        |it| Ok(it),
+    )?
     else {
         return Err(format!("`{name}` is not a generic function"));
     };
@@ -224,16 +224,24 @@ pub fn compile_call(
     args: &Vec<ExprId>,
     func_ty: &TyId,
 ) -> CompileResult<Value> {
-    let (mut params_type, mut ret_ty, va_arg) =
-        match state.tcx_ref().get(*func_ty).clone() {
-            Ty::Function {
-                params_type,
-                ret_type,
-                is_variadic,
-                ..
-            } => (params_type.clone(), ret_type, is_variadic),
-            _ => unreachable!(),
-        };
+    // 当被调函数是 turbofish 泛型实例 `f::<T>(...)` 时，Call 上记录的 func_ty
+    // 仍是未实例化的泛型函数类型（参数里还是 T）。泛型实例节点自身的 `ty`
+    // 才是已经完成 T -> i64 实例化的具体函数签名，编译时必须使用它。
+    let effective_func_ty = if let TypedExpression::GenericInstance { ty, .. } = func {
+        *ty
+    } else {
+        *func_ty
+    };
+
+    let (mut params_type, mut ret_ty, va_arg) = match state.tcx_ref().get(effective_func_ty).clone() {
+        Ty::Function {
+            params_type,
+            ret_type,
+            is_variadic,
+            ..
+        } => (params_type.clone(), ret_type, is_variadic),
+        _ => unreachable!(),
+    };
 
     if let TypedExpression::FieldAccess(_, obj, field, _) = func {
         let obj_ty = state.resolve_concrete_ty(state.get_expr_ref(*obj).get_type(), state.subst);
@@ -245,15 +253,7 @@ pub fn compile_call(
             _ => return Err(format!("call method on non-struct type")),
         };
 
-        return compile_call_method(
-            state,
-            func,
-            args,
-            func_ty,
-            &ret_ty,
-            field,
-            &struct_name,
-        );
+        return compile_call_method(state, func, args, func_ty, &ret_ty, field, &struct_name);
     }
 
     if let TypedExpression::Ident(Ident { value: name, .. }, ..) = func
@@ -263,7 +263,14 @@ pub fn compile_call(
         return compile_call_generic(state, func, args, func_ty);
     }
 
-    let mut func_id = if let TypedExpression::Ident(ident, ..) = func {
+    // 优先按 DefId 定位，避免不同模块的同名函数互相覆盖 function_map。
+    let mut func_id = if let TypedExpression::Ident(ident, _, Some(def_id)) = func {
+        state
+            .def_functions
+            .get(def_id)
+            .copied()
+            .or_else(|| state.function_map.get(&ident.value.to_string()).copied())
+    } else if let TypedExpression::Ident(ident, ..) = func {
         state.function_map.get(&ident.value.to_string()).copied()
     } else {
         None

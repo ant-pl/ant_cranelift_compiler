@@ -228,27 +228,6 @@ impl SymbolTable {
         symbol
     }
 
-    pub fn define_struct(&mut self, name: &str, struct_layout: StructLayout) -> Symbol {
-        let symbol = Symbol::create_struct(
-            name.into(),
-            if self.outer.is_some() {
-                SymbolScope::Local
-            } else {
-                SymbolScope::Global
-            },
-            self.def_count,
-            symbol_counter(Rc::new(RefCell::new(self.clone()))),
-            true,
-            struct_layout,
-        );
-
-        self.def_count += 1;
-
-        self.map.insert(name.into(), symbol.clone());
-
-        symbol
-    }
-
     pub fn define_struct_type(&mut self, name: &str, struct_layout: StructLayout) -> Symbol {
         let symbol = Symbol::create_struct(
             name.into(),
@@ -268,40 +247,5 @@ impl SymbolTable {
         self.map.insert(name.into(), symbol.clone());
 
         symbol
-    }
-
-    pub fn insert_symbol_in_top(&mut self, name: &str, sym: Symbol) {
-        let mut top_table = self.outer.clone();
-
-        while let Some(top) = top_table.clone() {
-            top_table = top.borrow_mut().outer.clone()
-        }
-
-        if let Some(top) = top_table {
-            top.borrow_mut().def_count += 1;
-            top.borrow_mut().map.insert(name.into(), sym);
-        } else {
-            self.def_count += 1;
-            self.map.insert(name.into(), sym.clone());
-        }
-    }
-
-    pub fn find(&self, def_index: usize) -> Option<Symbol> {
-        let symbols = self
-            .map
-            .values()
-            .filter(|it| it.table_index == def_index)
-            .map(|it| it.clone())
-            .collect::<Vec<Symbol>>();
-
-        if !symbols.is_empty() {
-            return Some(symbols[0].clone());
-        }
-
-        if let Some(outer) = &self.outer {
-            return outer.borrow().find(def_index);
-        }
-
-        None
     }
 }

@@ -4,6 +4,7 @@ pub mod compiler_impl;
 pub mod function;
 pub mod generic;
 pub mod handler;
+pub mod reachability;
 pub mod table;
 
 mod constants;
@@ -23,7 +24,7 @@ use ant_typed_module::module::TypedModule;
 use cranelift::prelude::Type;
 use cranelift_codegen::settings::Configurable;
 use cranelift_codegen::{isa::TargetIsa, settings};
-use cranelift_frontend::{FunctionBuilder, FunctionBuilderContext};
+use cranelift_frontend::FunctionBuilder;
 use cranelift_module::{DataId, FuncId};
 use cranelift_object::ObjectModule;
 use indexmap::IndexMap;
@@ -32,7 +33,10 @@ use crate::compiler::generic::{CompiledGenericInfo, GenericInfo};
 use crate::compiler::table::SymbolTable;
 
 use crate::args::read_arg;
-use crate::link_utils::{TargetTriple, build_static_library, get_compiler_dir, get_linker_config, get_target_triple_or_default, link_executable};
+use crate::link_utils::{
+    TargetTriple, build_static_library, get_compiler_dir, get_linker_config,
+    get_target_triple_or_default, link_executable,
+};
 
 pub type CompileResult<T> = Result<T, String>;
 
@@ -40,7 +44,6 @@ pub type CompileResult<T> = Result<T, String>;
 pub struct Compiler<'a> {
     module: ObjectModule,
 
-    builder_ctx: FunctionBuilderContext,
     context: cranelift_codegen::Context,
 
     function_map: HashMap<String, cranelift_module::FuncId>,
@@ -122,6 +125,9 @@ pub trait CompileState<'a, 'b> {
     fn get_data_map(&mut self) -> &mut HashMap<String, cranelift_module::DataId>;
     fn get_generic_map(&mut self) -> &mut HashMap<String, GenericInfo>;
     fn get_compiled_generic_map(&mut self) -> &mut IndexMap<String, CompiledGenericInfo>;
+
+    /// 只读查询泛型定义（clone 返回，供静态布局函数使用，避免 &mut 借用）。
+    fn get_generic_info(&self, name: &str) -> Option<GenericInfo>;
     fn get_typed_module(&'b mut self) -> &'a mut TypedModule<'b>;
     fn get_typed_module_ref(&self) -> &TypedModule<'_>;
     fn get_def_functions(&mut self) -> &mut HashMap<DefId, FuncId>;
@@ -136,16 +142,21 @@ pub trait CompileState<'a, 'b> {
     fn get_arc_release(&self) -> FuncId;
 }
 
-// 创建目标 ISA 的辅助函数
-pub fn create_target_isa(is_pic: bool, opt_level: &str) -> Arc<dyn TargetIsa> {
+/// 创建目标 ISA；参数或平台不受支持时返回可读错误，而不是 panic。
+pub fn create_target_isa(is_pic: bool, opt_level: &str) -> CompileResult<Arc<dyn TargetIsa>> {
     let mut flag_builder = settings::builder();
-    flag_builder.set("is_pic", &is_pic.to_string()).unwrap();
-    flag_builder.set("opt_level", opt_level).unwrap();
+    flag_builder
+        .set("is_pic", &is_pic.to_string())
+        .map_err(|err| format!("invalid is_pic setting: {err}"))?;
+    flag_builder
+        .set("opt_level", opt_level)
+        .map_err(|err| format!("invalid opt_level '{opt_level}': {err}"))?;
 
-    let isa_builder = cranelift_native::builder().unwrap();
+    let isa_builder =
+        cranelift_native::builder().map_err(|err| format!("no native ISA available: {err}"))?;
     isa_builder
         .finish(settings::Flags::new(flag_builder))
-        .unwrap()
+        .map_err(|err| format!("failed to build target ISA: {err}"))
 }
 
 /// 将对象代码编译为可执行文件
@@ -228,15 +239,38 @@ pub fn compile_to_executable(
     Ok(())
 }
 
+/// 把对象代码打包成静态库，作为 lib crate 的可发布 artifact。
+///
+/// 产物命名遵循平台习惯：GNU 为 `lib<stem>.a`，MSVC 为 `<stem>.lib`。
+/// 除非指定 `--keep-cache`，中间 `.o` 会在成功后删除。
+pub fn compile_to_static_library(
+    object_code: &[u8],
+    output_path: &Path,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let args = read_arg();
+    let keep_cache = args.as_ref().is_some_and(|a| a.keep_cache);
+
+    if let Some(parent) = output_path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+
+    let object_path = output_path.with_extension("o");
+    std::fs::write(&object_path, object_code)?;
+
+    let target = get_target_triple_or_default(&args);
+    let lib_path = build_static_library(&object_path, output_path, &target, &args)?;
+
+    if !keep_cache {
+        let _ = std::fs::remove_file(&object_path);
+    }
+
+    println!("{}", lib_path.display());
+    Ok(())
+}
+
+/// 返回宿主平台的指针宽度（位）。
 pub fn get_platform_width() -> usize {
-    #[cfg(target_pointer_width = "64")]
-    return 64;
-
-    #[cfg(target_pointer_width = "32")]
-    return 32;
-
-    #[cfg(target_pointer_width = "16")]
-    return 16;
+    usize::BITS as usize
 }
 
 impl<'a, 'b> CompileState<'a, 'b> for GlobalState<'a, 'b> {
@@ -258,6 +292,10 @@ impl<'a, 'b> CompileState<'a, 'b> for GlobalState<'a, 'b> {
 
     fn get_generic_map(&mut self) -> &mut HashMap<String, GenericInfo> {
         self.generic_map
+    }
+
+    fn get_generic_info(&self, name: &str) -> Option<GenericInfo> {
+        self.generic_map.get(name).cloned()
     }
 
     fn get_compiled_generic_map(&mut self) -> &mut IndexMap<String, CompiledGenericInfo> {
@@ -305,6 +343,21 @@ impl<'a, 'b> CompileState<'a, 'b> for GlobalState<'a, 'b> {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn invalid_opt_level_is_reported_as_error() {
+        assert!(create_target_isa(false, "invalid-level").is_err());
+    }
+
+    #[test]
+    fn platform_width_matches_pointer_size() {
+        assert_eq!(get_platform_width(), usize::BITS as usize);
+    }
+}
+
 impl<'a, 'b> CompileState<'a, 'b> for FunctionState<'a, 'b> {
     fn get_target_isa(&self) -> Arc<dyn TargetIsa> {
         self.target_isa.clone()
@@ -324,6 +377,10 @@ impl<'a, 'b> CompileState<'a, 'b> for FunctionState<'a, 'b> {
 
     fn get_generic_map(&mut self) -> &mut HashMap<String, GenericInfo> {
         self.generic_map
+    }
+
+    fn get_generic_info(&self, name: &str) -> Option<GenericInfo> {
+        self.generic_map.get(name).cloned()
     }
 
     fn get_compiled_generic_map(&mut self) -> &mut IndexMap<String, CompiledGenericInfo> {

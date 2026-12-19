@@ -140,7 +140,7 @@ pub fn compile_function(
         arc_retain: state.arc_retain,
 
         terminated: false,
-        ptr_type: state.ptr_type
+        ptr_type: state.ptr_type,
     };
 
     let result = Compiler::compile_expr(&mut func_state, block_ast)?;
@@ -156,8 +156,21 @@ pub fn compile_function(
             }
         }
 
+        // 以函数声明的返回类型为基准决定返回语句，而不是函数体最后一条语句的推断类型。
+        // 函数体可能以 `let`/赋值（unit）或其它类型结尾，直接返回会与签名不匹配。
+        // 当实体的 Cranelift 类型与声明返回类型不一致时，回退为声明返回类型的零值。
         if ret_ty != Ty::Unit {
-            func_state.builder.ins().return_(&[result]);
+            let actual_ty = func_state.builder.func.dfg.value_type(result);
+            let expected_ty = convert_type_to_cranelift_type(&ret_ty);
+            let ret_val = if actual_ty == expected_ty {
+                result
+            } else {
+                func_state
+                    .builder
+                    .ins()
+                    .iconst(convert_type_to_cranelift_type(&ret_ty), 0)
+            };
+            func_state.builder.ins().return_(&[ret_val]);
         } else {
             func_state.builder.ins().return_(&[]);
         }

@@ -31,21 +31,6 @@ pub fn platform_width_to_int_type() -> cranelift::prelude::Type {
     }
 }
 
-pub fn int_value_to_int_type(value: &IntValue) -> cranelift::prelude::Type {
-    match value {
-        IntValue::I64(_it) => types::I64,
-        IntValue::I32(_it) => types::I32,
-        IntValue::I16(_it) => types::I16,
-        IntValue::I8(_it) => types::I8,
-        IntValue::U64(_it) => types::I64,
-        IntValue::U32(_it) => types::I32,
-        IntValue::U16(_it) => types::I16,
-        IntValue::U8(_it) => types::I8,
-        IntValue::ISize(_it) => platform_width_to_int_type(),
-        IntValue::USize(_it) => platform_width_to_int_type(),
-    }
-}
-
 pub fn int_value_to_imm(value: &IntValue) -> Imm64 {
     match value {
         IntValue::I64(it) => (*it).into_imm(),

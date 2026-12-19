@@ -84,10 +84,25 @@ impl LiteralExprToConst for TypedExpression {
                 Some(ConstVal::Int(result))
             }
             Self::Float { value, .. } => Some(match value {
-                FloatValue::F32(it) => ConstVal::F32(it.to_f32().unwrap()),
-                FloatValue::F64(it) => ConstVal::F64(it.to_f64().unwrap()),
+                FloatValue::F32(it) => ConstVal::F32(it.to_f32()?),
+                FloatValue::F64(it) => ConstVal::F64(it.to_f64()?),
             }),
             _ => None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn int_values_are_encoded_little_endian() {
+        assert_eq!(
+            ConstVal::Int(IntValue::U16(0x1234)).to_le_bytes(),
+            vec![0x34, 0x12]
+        );
+        assert_eq!(ConstVal::Bool(true).to_le_bytes(), vec![1]);
+        assert_eq!(ConstVal::Str("ab".into()).to_le_bytes(), b"ab");
     }
 }

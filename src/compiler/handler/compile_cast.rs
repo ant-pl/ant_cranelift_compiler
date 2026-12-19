@@ -32,7 +32,7 @@ pub fn compile_cast(
         | (Ty::Ptr(_), Ty::Ptr(_)) => {
             if src_size > dest_size {
                 // 大转小：截断高位 (例如 i64 -> i32)
-                return Ok(state.builder.ins().ireduce(dest_cranelift_ty, val))
+                return Ok(state.builder.ins().ireduce(dest_cranelift_ty, val));
             } else if src_size < dest_size {
                 // 小转大：需要区分符号位扩展还是零扩展
                 if let Ty::IntTy(s_int) = src_ty {
