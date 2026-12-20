@@ -68,7 +68,7 @@ dependencies = [
 [[package]]
 name = "ant_crate_def"
 version = "0.1.0"
-source = "git+https://github.com/ant-pl/TypedAnt.git#bafa01a21c454b6d7aef437df230120bd3878bf3"
+source = "git+https://github.com/ant-pl/TypedAnt.git?rev=1ae8d15#1ae8d159f89a74c1484be0d0dbe9364d4266de37"
 dependencies = [
  "ast",
  "id",
@@ -123,7 +123,7 @@ checksum = "3bc62ac97cc33321f50863d514c3bc38a453947a8f9e781137e47c7401020aed"
 [[package]]
 name = "ast"
 version = "0.1.0"
-source = "git+https://github.com/ant-pl/TypedAnt.git#bafa01a21c454b6d7aef437df230120bd3878bf3"
+source = "git+https://github.com/ant-pl/TypedAnt.git?rev=1ae8d15#1ae8d159f89a74c1484be0d0dbe9364d4266de37"
 dependencies = [
  "bigdecimal",
  "indexmap",
@@ -481,7 +481,7 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 [[package]]
 name = "id"
 version = "0.1.0"
-source = "git+https://github.com/ant-pl/TypedAnt.git#bafa01a21c454b6d7aef437df230120bd3878bf3"
+source = "git+https://github.com/ant-pl/TypedAnt.git?rev=1ae8d15#1ae8d159f89a74c1484be0d0dbe9364d4266de37"
 
 [[package]]
 name = "indexmap"
@@ -512,7 +512,7 @@ dependencies = [
 [[package]]
 name = "lexer"
 version = "0.1.0"
-source = "git+https://github.com/ant-pl/TypedAnt.git#bafa01a21c454b6d7aef437df230120bd3878bf3"
+source = "git+https://github.com/ant-pl/TypedAnt.git?rev=1ae8d15#1ae8d159f89a74c1484be0d0dbe9364d4266de37"
 dependencies = [
  "colored",
  "token",
@@ -522,9 +522,9 @@ dependencies = [
 
 [[package]]
 name = "libc"
-version = "0.2.191"
+version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 
 [[package]]
 name = "libm"
@@ -553,7 +553,7 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 [[package]]
 name = "name_resolver"
 version = "0.1.0"
-source = "git+https://github.com/ant-pl/TypedAnt.git#bafa01a21c454b6d7aef437df230120bd3878bf3"
+source = "git+https://github.com/ant-pl/TypedAnt.git?rev=1ae8d15#1ae8d159f89a74c1484be0d0dbe9364d4266de37"
 dependencies = [
  "ant_crate_def",
  "ast",
@@ -644,7 +644,7 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 [[package]]
 name = "parser"
 version = "0.1.0"
-source = "git+https://github.com/ant-pl/TypedAnt.git#bafa01a21c454b6d7aef437df230120bd3878bf3"
+source = "git+https://github.com/ant-pl/TypedAnt.git?rev=1ae8d15#1ae8d159f89a74c1484be0d0dbe9364d4266de37"
 dependencies = [
  "ast",
  "bigdecimal",
@@ -878,7 +878,7 @@ dependencies = [
 [[package]]
 name = "token"
 version = "0.1.0"
-source = "git+https://github.com/ant-pl/TypedAnt.git#bafa01a21c454b6d7aef437df230120bd3878bf3"
+source = "git+https://github.com/ant-pl/TypedAnt.git?rev=1ae8d15#1ae8d159f89a74c1484be0d0dbe9364d4266de37"
 dependencies = [
  "phf",
 ]
@@ -916,7 +916,7 @@ dependencies = [
 [[package]]
 name = "ty"
 version = "0.1.0"
-source = "git+https://github.com/ant-pl/TypedAnt.git#bafa01a21c454b6d7aef437df230120bd3878bf3"
+source = "git+https://github.com/ant-pl/TypedAnt.git?rev=1ae8d15#1ae8d159f89a74c1484be0d0dbe9364d4266de37"
 dependencies = [
  "ast",
  "indexmap",
@@ -925,7 +925,7 @@ dependencies = [
 [[package]]
 name = "type_checker"
 version = "0.1.0"
-source = "git+https://github.com/ant-pl/TypedAnt.git#bafa01a21c454b6d7aef437df230120bd3878bf3"
+source = "git+https://github.com/ant-pl/TypedAnt.git?rev=1ae8d15#1ae8d159f89a74c1484be0d0dbe9364d4266de37"
 dependencies = [
  "ant_crate_def",
  "ast",
@@ -943,7 +943,7 @@ dependencies = [
 [[package]]
 name = "typed_ast"
 version = "0.1.0"
-source = "git+https://github.com/ant-pl/TypedAnt.git#bafa01a21c454b6d7aef437df230120bd3878bf3"
+source = "git+https://github.com/ant-pl/TypedAnt.git?rev=1ae8d15#1ae8d159f89a74c1484be0d0dbe9364d4266de37"
 dependencies = [
  "ast",
  "bigdecimal",
@@ -956,7 +956,7 @@ dependencies = [
 [[package]]
 name = "typed_module"
 version = "0.1.0"
-source = "git+https://github.com/ant-pl/TypedAnt.git#bafa01a21c454b6d7aef437df230120bd3878bf3"
+source = "git+https://github.com/ant-pl/TypedAnt.git?rev=1ae8d15#1ae8d159f89a74c1484be0d0dbe9364d4266de37"
 dependencies = [
  "ast",
  "id",
@@ -986,7 +986,7 @@ checksum = "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821"
 [[package]]
 name = "utils"
 version = "0.1.0"
-source = "git+https://github.com/ant-pl/TypedAnt.git#bafa01a21c454b6d7aef437df230120bd3878bf3"
+source = "git+https://github.com/ant-pl/TypedAnt.git?rev=1ae8d15#1ae8d159f89a74c1484be0d0dbe9364d4266de37"
 
 [[package]]
 name = "version_check"

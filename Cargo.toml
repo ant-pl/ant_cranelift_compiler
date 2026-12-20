@@ -7,17 +7,17 @@ edition = "2024"
 name = "ant_cranelift_compiler"
 
 [dependencies]
-ant_id = { git = "https://github.com/ant-pl/TypedAnt.git", package = "id" }
-ant_typed_ast = { git = "https://github.com/ant-pl/TypedAnt.git", package = "typed_ast" }
-ant_typed_module = { git = "https://github.com/ant-pl/TypedAnt.git", package = "typed_module" }
-ant_ty = { git = "https://github.com/ant-pl/TypedAnt.git", package = "ty" }
-ant_crate_def = { git = "https://github.com/ant-pl/TypedAnt.git", package = "ant_crate_def" }
-ant_name_resolver = { git = "https://github.com/ant-pl/TypedAnt.git", package = "name_resolver" }
-ant_type_checker = { git = "https://github.com/ant-pl/TypedAnt.git", package = "type_checker" }
-ant_ast = { git = "https://github.com/ant-pl/TypedAnt.git", package = "ast" }
-ant_parser = { git = "https://github.com/ant-pl/TypedAnt.git", package = "parser" }
-ant_lexer = { git = "https://github.com/ant-pl/TypedAnt.git", package = "lexer" }
-ant_token = { git = "https://github.com/ant-pl/TypedAnt.git", package = "token" }
+ant_id = { git = "https://github.com/ant-pl/TypedAnt.git", package = "id", rev = "1ae8d15" }
+ant_typed_ast = { git = "https://github.com/ant-pl/TypedAnt.git", package = "typed_ast", rev = "1ae8d15" }
+ant_typed_module = { git = "https://github.com/ant-pl/TypedAnt.git", package = "typed_module", rev = "1ae8d15" }
+ant_ty = { git = "https://github.com/ant-pl/TypedAnt.git", package = "ty", rev = "1ae8d15" }
+ant_crate_def = { git = "https://github.com/ant-pl/TypedAnt.git", package = "ant_crate_def", rev = "1ae8d15" }
+ant_name_resolver = { git = "https://github.com/ant-pl/TypedAnt.git", package = "name_resolver", rev = "1ae8d15" }
+ant_type_checker = { git = "https://github.com/ant-pl/TypedAnt.git", package = "type_checker", rev = "1ae8d15" }
+ant_ast = { git = "https://github.com/ant-pl/TypedAnt.git", package = "ast", rev = "1ae8d15" }
+ant_parser = { git = "https://github.com/ant-pl/TypedAnt.git", package = "parser", rev = "1ae8d15" }
+ant_lexer = { git = "https://github.com/ant-pl/TypedAnt.git", package = "lexer", rev = "1ae8d15" }
+ant_token = { git = "https://github.com/ant-pl/TypedAnt.git", package = "token", rev = "1ae8d15" }
 
 # Cranelift dependencies for object file generation
 cranelift = "0.110.0"
